@@ -3,10 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using GHPC.Effects;
-using GHPC.Weapons;
-using UnityEngine;
 using GHPC.Weaponry;
 using ModUtil;
+using UnityEngine;
 
 namespace M1A1Abrams
 {

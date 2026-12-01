@@ -1,18 +1,18 @@
-﻿using MelonLoader;
-using UnityEngine;
-using GHPC.State;
-using System.Collections;
-using GHPC.Weapons;
-using GHPC.Equipment.Optics;
-using GHPC.Vehicle;
-using GHPC.Utility;
+﻿using System.Collections;
 using GHPC;
 using GHPC.Camera;
+using GHPC.Equipment.Optics;
 using GHPC.Player;
+using GHPC.State;
+using GHPC.Utility;
+using GHPC.Vehicle;
 using GHPC.Weaponry;
+using GHPC.Weapons;
+using M1A1Abrams.Presets;
+using MelonLoader;
 using ModUtil;
 using Presets;
-using M1A1Abrams.Presets;
+using UnityEngine;
 
 namespace M1A1Abrams
 {
