@@ -1,17 +1,26 @@
-﻿using GHPC.Camera;
+﻿using System.Reflection;
+using GHPC;
+using GHPC.Camera;
+using GHPC.Crew;
 using GHPC.Equipment.Optics;
 using GHPC.Player;
+using GHPC.Utility;
+using GHPC.Vehicle;
+using GHPC.Weapons;
+using HarmonyLib;
 using UnityEngine;
 using UnityEngine.Rendering.PostProcessing;
-using GHPC.Weapons;
-using System.Reflection;
-using GHPC.Utility;
-using GHPC;
-using GHPC.Crew;
-using HarmonyLib;
 
 namespace M1A1Abrams
 {
+    internal class CamSlotIsCITV : MonoBehaviour
+    {
+        void Awake()
+        {
+            enabled = false;
+        }
+    }
+
     [HarmonyPatch(typeof(CrewManager), "DisableGunner")]
     public class CITVOverrideGunnerDeath
     {
@@ -125,7 +134,8 @@ namespace M1A1Abrams
         void Update() 
         {
             CameraSlot cam_slot = CameraManager.Instance._currentCamSlot;
-            if (cam_slot != null && cam_slot.GetComponent<CITV>() != null)
+
+            if (cam_slot != null && cam_slot.GetComponent<CamSlotIsCITV>() != null)
             {
                 monitor.SetActive(true);
                 _3d_reticle.gameObject.SetActive(false);
@@ -133,80 +143,127 @@ namespace M1A1Abrams
                 nfov.gameObject.SetActive(cam_slot.CurrentFov < 10f);
                 wfov.gameObject.SetActive(cam_slot.CurrentFov >= 10f);
 
-                if (M1A1.citv_smooth.Value) {
+                if (M1A1.citv_smooth.Value) 
+                {
                     snapp.SetValue(null, 0.20f);
                 }
 
-                if (InputUtil.MainPlayer.GetButton("Smooth Aim")) {
+                if (InputUtil.MainPlayer.GetButton("Smooth Aim")) 
+                {
                     FireControlSystem fcs = PlayerInput.Instance.CurrentPlayerWeapon.Weapon.FCS;
                     fcs.SetAimWorldPosition(this.CITVCurrentAimPoint);
                 }
             }
-            else {
+            else 
+            {
                 monitor.SetActive(false);
                 _3d_reticle.gameObject.SetActive(true);
 
                 if (M1A1.citv_smooth.Value)
+                {
                     snapp.SetValue(null, 10f);
+                }
             }
         }
     } 
 
     public class CITV : MonoBehaviour
     {
-        private static GHPC.Camera.BufferedCameraFollow camera;
-        public GameObject model; 
-        private CameraSlot nods;
-        private int id;
+        public GameObject Model;
+
+        private CameraSlot head_cam_slot;
+        private CameraSlot citv_cam_slot;
+        private CameraSlot nvg_cam_slot;
+        private int citv_id;
+        private int self_id;
         private float curr_sens = 5f;
 
-        void Awake() {
-            if (camera == null)
-                camera = CameraManager.Instance.CameraFollow;
+        void OnUnitChanged(Unit unit)
+        {
+            enabled = unit.GetInstanceID() == self_id;
 
-            nods = gameObject.GetComponent<CameraSlot>();
-            id = gameObject.GetInstanceID();
+            if (!enabled)
+            {
+                var cam = GHPC.Camera.BufferedCameraFollow.Instance;
+                Model.SetActive(true);
+                cam.aimSensitivity3P = 5f;
+            }
+        }
 
-            nods.transform.localPosition = new Vector3(-1.1638f, -0.3435f, 1.2273f);
-            nods.VisionType = NightVisionType.Thermal;
-            nods.IsExterior = false;
-            nods.BaseBlur = 0f;
-            nods.OverrideFLIRResolution = true;
-            nods.CanToggleFlirPolarity = true;
-            nods.FLIRWidth = 1024;
-            nods.FLIRHeight = 576;
-            nods.DefaultFov = 15f;
-            nods.OtherFovs = new float[] {10f, 4f};
-            nods.SpriteType = CameraSpriteManager.SpriteType.DefaultScope;
-            nods.FLIRBlitMaterialOverride = Assets.flir_blit_mat_green_no_scan;
-            SimpleNightVision nods_snv = nods.GetComponent<SimpleNightVision>();
-            Component.Destroy(nods.GetComponent<PostProcessVolume>());
-            GameObject post = GameObject.Instantiate(Assets.flir_post, nods.transform);
+        void Start()
+        {
+            Vehicle self = transform.GetComponent<Vehicle>();
+            self_id = self.GetInstanceID();
+
+            PlayerInput.Instance.PlayerUnitChangedByUnit += OnUnitChanged;
+
+            head_cam_slot = self.DesignatedCameraSlots[0];
+            nvg_cam_slot = head_cam_slot.LinkedNightSight;
+            Transform commander_head = nvg_cam_slot.transform.parent;
+
+            GameObject citv = GameObject.Instantiate(nvg_cam_slot.gameObject, commander_head);
+
+            citv.AddComponent<CamSlotIsCITV>();
+
+            citv_cam_slot = citv.GetComponent<CameraSlot>();
+            citv_id = citv.GetInstanceID();
+
+            citv_cam_slot.transform.localPosition = new Vector3(-1.1638f, -0.3435f, 1.2273f);
+            citv_cam_slot.IsLinkedNightSight = true;
+            citv_cam_slot.VisionType = NightVisionType.Thermal;
+            citv_cam_slot.IsExterior = false;
+            citv_cam_slot.BaseBlur = 0f;
+            citv_cam_slot.OverrideFLIRResolution = true;
+            citv_cam_slot.CanToggleFlirPolarity = true;
+            citv_cam_slot.FLIRWidth = 1024;
+            citv_cam_slot.FLIRHeight = 576;
+            citv_cam_slot.DefaultFov = 15f;
+            citv_cam_slot.OtherFovs = new float[] { 10f, 4f };
+            citv_cam_slot.SpriteType = CameraSpriteManager.SpriteType.DefaultScope;
+            citv_cam_slot.FLIRBlitMaterialOverride = Assets.flir_blit_mat_green_no_scan;
+
+            SimpleNightVision citv_snv = citv.GetComponent<SimpleNightVision>();
+            Component.Destroy(citv.GetComponent<PostProcessVolume>());
+
+            GameObject post = GameObject.Instantiate(Assets.flir_post, citv.transform);
             post.transform.Find("MainCam Volume").gameObject.SetActive(false);
 
             PostProcessVolume post_vol = post.transform.Find("FLIR Only Volume").GetComponent<PostProcessVolume>();
             post_vol.enabled = true;
-            nods_snv._postVolume = post_vol.GetComponent<PostProcessVolume>();
-            nods_snv._postVolume.enabled = false;
+            citv_snv._postVolume = post_vol.GetComponent<PostProcessVolume>();
+            citv_snv._postVolume.enabled = false;
+
+            head_cam_slot.LinkedNightSight = citv_cam_slot;
+
+            citv.SetActive(true);
         }
 
-        void Update() {
-            if (camera.commanderHead == null || camera.commanderHead.GetComponent<CITV>() == null)
+        void Update() 
+        {
+            var cam = GHPC.Camera.BufferedCameraFollow.Instance;
+
+            if (
+                self_id == PlayerInput.Instance.CurrentPlayerUnit.GetInstanceID() 
+                && InputUtil.MainPlayer.GetButtonTimedPressDown("Toggle Night Sight", 0.5f)
+                && cam.commanderHead != null && CameraSlot.ActiveInstance.AllowFreeLook
+            ) {
+                bool using_citv = head_cam_slot.LinkedNightSight.GetComponent<CamSlotIsCITV>() != null;
+                CameraSlot new_slot = using_citv ? nvg_cam_slot : citv_cam_slot;
+
+                head_cam_slot.LinkedNightSight = new_slot;
+                CameraManager.Instance.AttachCamToSlot(new_slot);
+            }
+
+            if (cam.commanderHead == null || cam.commanderHead.gameObject.GetInstanceID() != citv_id)
             {
-                model.SetActive(true);
-                camera.aimSensitivity3P = 5f;
+                Model.SetActive(true);
+                cam.aimSensitivity3P = 5f;
                 return;
             }
 
-            if (camera.commanderHead.gameObject.GetInstanceID() != id)
-            {
-                model.SetActive(true);
-                return;
-            }
-
-            curr_sens = 1.25f * (nods.CurrentFov / 60f);
-            camera.aimSensitivity3P = curr_sens;
-            model.SetActive(false);
+            curr_sens = 1.25f * (citv_cam_slot.CurrentFov / 60f);
+            cam.aimSensitivity3P = curr_sens;
+            Model.SetActive(false);
         }
     }
 }

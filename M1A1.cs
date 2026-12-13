@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using GHPC;
-using GHPC.Camera;
 using GHPC.Equipment.Optics;
 using GHPC.Player;
 using GHPC.State;
@@ -92,14 +91,14 @@ namespace M1A1Abrams
             has_m256_m1ip = cfg.CreateEntry<bool>("M256 Gun (M1IP)", true);
 
             m829_count_m1 = cfg.CreateEntry<int>("AP Round Count (M1E1)", 22);
-            m829_count_m1.Description = "Maximum of 40 rounds total. Bring in at least one AP round.";
+            m829_count_m1.Description = "Maximum of 40 rounds total. Bring in at least one AP round";
             m830_count_m1 = cfg.CreateEntry<int>("HEAT Round Count (M1E1)", 18);
 
             m829_count_m1ip = cfg.CreateEntry<int>("AP Round Count (M1A1)", 22);
             m830_count_m1ip = cfg.CreateEntry<int>("HEAT Round Count (M1A1)", 18);
 
             original_rack_size_m1 = cfg.CreateEntry<bool>("Vanilla Ammo Capacity (M1E1)", false);
-            original_rack_size_m1.Description = "Carry a total of 52 rounds instead of 40.";
+            original_rack_size_m1.Description = "Carry a total of 52 rounds instead of 40";
             original_rack_size_m1ip = cfg.CreateEntry<bool>("Vanilla Ammo Capacity (M1A1)", false);
 
             sabot_m1 = cfg.CreateEntry<string>("AP Round (M1E1)", "M827");
@@ -112,7 +111,7 @@ namespace M1A1Abrams
             heat_m1ip = cfg.CreateEntry<string>("HEAT Round (M1A1)", "M830");
 
             rotate_azimuth_m1 = cfg.CreateEntry<bool>("Rotate Azimuth (M1E1)", false);
-            rotate_azimuth_m1.Description = "Horizontal stabilization of sights when applying lead.";
+            rotate_azimuth_m1.Description = "Horizontal stabilization of sights when applying lead";
             rotate_azimuth_m1ip = cfg.CreateEntry<bool>("Rotate Azimuth (M1A1)", false);
 
             flir_gen_m1 = cfg.CreateEntry<int>("FLIR Generation (M1E1)", 1);
@@ -121,20 +120,20 @@ namespace M1A1Abrams
             flir_gen_m1ip = cfg.CreateEntry<int>("FLIR Generation (M1A1)", 1);
 
             digital_enchancement_m1e1 = cfg.CreateEntry<bool>("Digital Enhancement (M1E1)", false);
-            digital_enchancement_m1e1.Comment = "Additional zoom levels for thermals.";
+            digital_enchancement_m1e1.Comment = "Additional zoom levels for thermals";
             digital_enchancement_m1a1 = cfg.CreateEntry<bool>("Digital Enhancement (M1A1)", false);
             de_fixed_reticle_size = cfg.CreateEntry<bool>("Fixed Reticle Size (Global)", false);
-            de_fixed_reticle_size.Comment = "Digitally enhanced zoom levels will not increase the size of the reticle.";
+            de_fixed_reticle_size.Comment = "Digitally enhanced zoom levels will not increase the size of the reticle";
 
             citv_m1e1 = cfg.CreateEntry<bool>("CITV (M1E1)", false);
-            citv_m1e1.Description = "Replaces commander's NVGs with variable-zoom thermals.";
+            citv_m1e1.Description = "Commander thermal view. Long press NVG keybind to toggle between CITV and NVGs\nAlso makes it so both commander and gunner need to be knocked out for a bail out";
             citv_m1a1 = cfg.CreateEntry<bool>("CITV (M1A1)", false);
 
             citv_smooth = cfg.CreateEntry<bool>("Smooth CITV Panning (Global)", true);
-            citv_smooth.Comment = "Makes CITV feel more like a camera.";
+            citv_smooth.Comment = "Makes CITV feel more like a camera";
 
             du_package_m1ip = cfg.CreateEntry<bool>("DU Armour (M1A1)", false);
-            du_package_m1ip.Description = "DU inserts for the composite turret cheeks: increased KE protection. M1A1/M1IP exclusive. Increased weight.";
+            du_package_m1ip.Description = "DU inserts for the composite turret cheeks: increased KE protection. M1A1/M1IP exclusive. Increased weight";
             du_gen_m1ip = cfg.CreateEntry<int>("DU Generation (M1A1)", 1);
             du_gen_m1ip.Comment = "Higher generation = more KE protection (1-3, integer)";
 
@@ -274,24 +273,24 @@ namespace M1A1Abrams
 
             if (cfg_citv)
             {
-                GameObject c = GameObject.Instantiate(Assets.citv_obj, vic.transform.Find("IPM1_rig/HULL/TURRET"));
-                c.transform.localPosition = new Vector3(-0.6794f, 0.9341f, 0.4348f);
-                c.transform.localEulerAngles = new Vector3(0f, 0f, 0f);
+                GameObject citv = GameObject.Instantiate(Assets.citv_obj, vic.transform.Find("IPM1_rig/HULL/TURRET"));
+                citv.transform.localPosition = new Vector3(-0.6794f, 0.9341f, 0.4348f);
+                citv.transform.localEulerAngles = new Vector3(0f, 0f, 0f);
 
-                c.transform.SetParent(vic.transform.Find("IPM1_rig/HULL/TURRET").GetComponent<LateFollowTarget>()
+                citv.transform.SetParent(vic.transform.Find("IPM1_rig/HULL/TURRET").GetComponent<LateFollowTarget>()
                     ._lateFollowers[0].transform, true);
 
-                CITV citv_component = vic.DesignatedCameraSlots[0].LinkedNightSight.gameObject.AddComponent<CITV>();
-                citv_component.model = c;
+                CITV citv_component = vic_go.AddComponent<CITV>();
+                citv_component.Model = citv;
 
-                if (vic.GetInstanceID() == PlayerInput.Instance.CurrentPlayerUnit.GetComponent<Vehicle>().GetInstanceID())
-                {
-                    CameraManager.Instance.UpdateLightMode(mode: NightVisionType.Thermal);
-                    CameraSlot.ActiveInstance.ThisActiveChanged(true);
-                }
+                //if (vic.GetInstanceID() == PlayerInput.Instance.CurrentPlayerUnit.GetComponent<Vehicle>().GetInstanceID())
+                //{
+                //    CameraManager.Instance.UpdateLightMode(mode: NightVisionType.Thermal);
+                //    CameraSlot.ActiveInstance.ThisActiveChanged(true);
+                //}
 
-                c.transform.Find("assembly").GetComponent<UniformArmor>().Unit = vic;
-                c.transform.Find("glass").GetComponent<UniformArmor>().Unit = vic;
+                citv.transform.Find("assembly").GetComponent<UniformArmor>().Unit = vic;
+                citv.transform.Find("glass").GetComponent<UniformArmor>().Unit = vic;
 
                 vic._targetSpotterSettings._periscopeFOV = 120f;
                 vic.TargetSpotterSettings._sightDistance = 4500f;
